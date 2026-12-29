@@ -32,7 +32,6 @@ public class UserService {
         if (userRepository.findByEmail(email).isPresent()) {
             throw new EmailAlreadyExistsException();
         }
-
         // Kontrollera lösenordet
         String password = request.getPassword();
 
