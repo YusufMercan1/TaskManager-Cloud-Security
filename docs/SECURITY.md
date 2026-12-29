@@ -1,24 +1,28 @@
 # Security notes
 
-## Implemented in this hardening pass
+## Implemented security controls
 - Public access is limited to account registration, login, API documentation, and the health endpoint.
-- User listing and arbitrary user-ID lookup/deletion have been removed. Users can access or delete only their own account through `/api/users/me`.
-- Tasks remain scoped to the authenticated user; foreign task IDs return not-found rather than revealing another user's resource.
-- Passwords are hashed with BCrypt strength 12. Registration requires 12–72 characters; email is normalized and duplicate registration returns HTTP 409.
-- JWTs are signature-verified and expiration-checked; signing key must be supplied externally and be at least 32 bytes.
-- Secrets and database settings are read from environment variables. Actuator exposes health only and hides details.
-- Generic server errors do not return exception details.
-- Docker runtime uses a non-root account. GitHub Actions runs tests, CodeQL, and dependency review on pull requests.
+- Users can access or delete only their own account through `/api/users/me`; arbitrary user-ID access is not exposed.
+- Tasks are scoped to the authenticated user. Foreign task IDs return not-found rather than revealing another user's resource.
+- Passwords are hashed with BCrypt strength 12. Registration requires a strong password and enforces BCrypt's 72-byte input limit.
+- JWTs are signature-verified and expiration-checked. Requests using a token for a deleted account are rejected after the account lookup.
+- Signing keys and database settings are supplied through environment variables. Actuator exposes health only and hides details.
+- Generic server errors do not return exception details; unexpected errors are logged server-side.
+- Docker runtime uses a non-root account.
+- GitHub Actions runs Maven verification, CodeQL, and Dependency Review for pull requests.
+- Login attempts are limited in-memory per application instance: five failed attempts within a 15-minute window.
 
 ## Local environment variables
-Required: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`. Optional: `JWT_EXPIRATION_MS` (default 3600000).
+Required: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`. Optional: `JWT_EXPIRATION_MS` (default `3600000`).
 
-Generate a fresh random JWT key locally and keep it out of Git and chat. The previously exposed key must not be reused.
+Generate a fresh random JWT key locally and keep it out of Git and chat. Never reuse a key that has been exposed.
 
-## Not production-complete yet
-- Login/API rate limiting is not implemented in the application. Add a distributed limiter at an API gateway/reverse proxy before internet exposure.
-- Add structured security audit logging and alerting.
-- Replace `ddl-auto=update` with versioned database migrations before production.
-- Configure HTTPS, database network isolation, backups, monitoring and secret rotation in the deployment environment.
+## Limitations and production requirements
+- The login limiter is per-instance and keyed by the direct remote IP. It resets on restart and is not shared across instances. Use a distributed limiter at a trusted API gateway or reverse proxy before internet exposure. Do not trust forwarded IP headers unless they are set by a trusted proxy and configured accordingly.
+- The in-memory limiter is a basic abuse-control measure, not a substitute for a distributed edge control or account-level protections.
+- Add structured security audit logging, monitoring, and alerting.
+- Replace `spring.jpa.hibernate.ddl-auto=update` with versioned database migrations before production.
+- Configure HTTPS, database network isolation, backups, monitoring, and secret rotation in the deployment environment.
 - Pin GitHub Actions to immutable commit SHAs and configure branch protection for a hardened supply chain.
-- A basic in-memory per-IP login limiter blocks after five failed attempts within a 15-minute window. It resets on restart and is not shared across instances; replace with a distributed limiter at the gateway in production.
+- Restrict or disable public API documentation in production if it is not required.
+- Pin container images by digest and scan images and dependencies as part of the release process.
