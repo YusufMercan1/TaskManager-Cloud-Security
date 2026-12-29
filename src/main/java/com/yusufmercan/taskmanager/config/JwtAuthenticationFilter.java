@@ -1,49 +1,83 @@
 package com.yusufmercan.taskmanager.config;
 
+import com.yusufmercan.taskmanager.repository.UserRepository;
 import com.yusufmercan.taskmanager.service.JwtService;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+
 import java.io.IOException;
 import java.util.List;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
     private final JwtService jwtService;
-    public JwtAuthenticationFilter(JwtService jwtService) { this.jwtService = jwtService; }
+    private final UserRepository userRepository;
+    private final CustomAuthenticationEntryPoint authenticationEntryPoint;
+
+    public JwtAuthenticationFilter(
+            JwtService jwtService,
+            UserRepository userRepository,
+            CustomAuthenticationEntryPoint authenticationEntryPoint
+    ) {
+        this.jwtService = jwtService;
+        this.userRepository = userRepository;
+        this.authenticationEntryPoint = authenticationEntryPoint;
+    }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
-                                    FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain
+    ) throws ServletException, IOException {
+
         String header = request.getHeader("Authorization");
         if (header == null || !header.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
         }
-        String token = header.substring(7).trim();
+
         try {
-            if (token.isEmpty()) throw new JwtException("Empty token");
+            String token = header.substring(7).trim();
+            if (token.isEmpty()) {
+                throw new BadCredentialsException("Empty bearer token");
+            }
+
             String email = jwtService.extractEmail(token);
-            if (email == null || email.isBlank()) throw new JwtException("Missing subject");
+            if (email == null || email.isBlank()) {
+                throw new BadCredentialsException("Token subject is missing");
+            }
+
+            if (userRepository.findByEmail(email).isEmpty()) {
+                throw new UsernameNotFoundException("Token user no longer exists");
+            }
+
             if (SecurityContextHolder.getContext().getAuthentication() == null) {
                 var authentication = new UsernamePasswordAuthenticationToken(email, null, List.of());
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }
-        } catch (JwtException | IllegalArgumentException exception) {
+        } catch (JwtException | IllegalArgumentException | BadCredentialsException | UsernameNotFoundException exception) {
             SecurityContextHolder.clearContext();
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.setContentType("application/json");
-            response.getWriter().write("{\"message\":\"Invalid or expired token\",\"status\":401}");
+            authenticationEntryPoint.commence(
+                    request,
+                    response,
+                    new BadCredentialsException("Invalid or expired bearer token")
+            );
             return;
         }
+
         filterChain.doFilter(request, response);
     }
 }

@@ -17,15 +17,11 @@ public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint 
             HttpServletResponse response,
             AuthenticationException authException
     ) throws IOException {
-
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setCharacterEncoding("UTF-8");
         response.setContentType("application/json");
-
         response.getWriter().write("""
-                {
-                    "message": "Authentication required",
-                    "status": 401
-                }
+                {"message":"Authentication required or token invalid","status":401}
                 """);
     }
 }
