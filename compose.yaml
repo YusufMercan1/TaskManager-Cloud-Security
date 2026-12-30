@@ -31,5 +31,13 @@ services:
       - "127.0.0.1:8080:8080"
     restart: unless-stopped
 
+  frontend:
+    build: ./frontend
+    depends_on:
+      - app
+    ports:
+      - "127.0.0.1:3000:80"
+    restart: unless-stopped
+
 volumes:
   mysql_data:

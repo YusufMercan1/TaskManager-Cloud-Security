@@ -1,39 +1,78 @@
-# Task Manager
+# Task Manager — Full-stack Cloud Security Project
 
-Spring Boot 3.5 / Java 21 REST API with MySQL, BCrypt password hashing, JWT authentication, per-user task authorization, and Swagger UI.
+A full-stack task management application with a Spring Boot REST API, React + TypeScript frontend, MySQL, Docker Compose, and security-focused CI checks.
 
-## Local run (Windows PowerShell)
+## Stack
+- **Backend:** Java 21, Spring Boot, Spring Security, JWT, Spring Data JPA
+- **Frontend:** React, TypeScript, Vite
+- **Database:** MySQL 8.4
+- **Containers:** Docker Compose; Nginx serves the frontend and reverse-proxies `/api` to the backend
+- **Quality/security:** Maven tests, GitHub Actions, CodeQL, dependency review
 
-Set these User environment variables (use your own values): `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`. `JWT_SECRET` must be a newly generated random value of at least 32 bytes. Do not reuse a secret that has ever been committed or shared.
+## Run with Docker Compose
 
-For the current PowerShell session, load User variables:
+1. Copy `.env.example` to `.env`.
+2. Set strong, unique values for `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`, and `JWT_SECRET`. The JWT secret must meet the backend's configured signing-key requirements.
+3. Start the stack:
 
-```powershell
-$env:DB_URL = [Environment]::GetEnvironmentVariable("DB_URL", "User")
-$env:DB_USERNAME = [Environment]::GetEnvironmentVariable("DB_USERNAME", "User")
-$env:DB_PASSWORD = [Environment]::GetEnvironmentVariable("DB_PASSWORD", "User")
-$env:JWT_SECRET = [Environment]::GetEnvironmentVariable("JWT_SECRET", "User")
+   ```bash
+   docker compose up --build -d
+   ```
+
+4. Open **http://localhost:3000**. The Spring Boot API is available through the frontend's `/api` reverse proxy. The backend is also bound to `127.0.0.1:8080` for local development and API testing.
+5. Create an account from the Register screen, then sign in.
+
+Useful commands:
+
+```bash
+docker compose ps
+docker compose logs -f app
+docker compose logs -f frontend
+docker compose down
 ```
 
-Then run:
+## Run frontend separately for development
 
-```powershell
-.\mvnw.cmd test
-.\mvnw.cmd spring-boot:run
+Start the backend and database as described in the existing backend setup, then:
+
+```bash
+cd frontend
+npm install
+npm run dev
 ```
 
-Swagger UI: `http://localhost:8080/swagger-ui/index.html`
+Vite runs on **http://localhost:5173** and proxies `/api` requests to `http://localhost:8080`.
 
-## Docker Compose
+Build the frontend:
 
-Copy `.env.example` to `.env`, replace all placeholder values, then run `docker compose up --build`. The API is bound to `127.0.0.1:8080` only.
+```bash
+npm run build
+```
 
-## Main endpoints
+## API integration
+The frontend uses the existing API routes:
+- `POST /api/users` — registration
+- `POST /api/auth/login` — login (returns a JWT string)
+- `GET /api/users/me` — current profile
+- `GET/POST /api/tasks` — list/create tasks
+- `PUT/DELETE /api/tasks/{id}` — update/delete tasks
 
-- `POST /api/users` – public registration
-- `POST /api/auth/login` – public login, returns a JWT
-- `GET /api/users/me` – authenticated user's profile
-- `DELETE /api/users/me` – delete authenticated user's account
-- `/api/tasks/**` – authenticated, owner-scoped task operations
+The JWT is kept in `sessionStorage` and sent as an `Authorization: Bearer` header. This is a practical demo integration, not a claim that browser token storage eliminates XSS risk. For a production deployment, review the authentication design and browser threat model before exposing the app publicly. Do not use real or reused passwords in a demo environment.
 
-See `docs/SECURITY.md` and `docs/THREAT-MODEL.md` for security controls and remaining production work.
+## Project layout
+
+```text
+TaskManager-Cloud-Security/
+├── frontend/                 # React + TypeScript + Vite
+│   ├── src/
+│   ├── nginx/
+│   └── Dockerfile
+├── src/                      # Spring Boot backend
+├── docs/                     # Security documentation and threat model
+├── .github/workflows/        # CI and security checks
+├── compose.yaml
+└── Dockerfile
+```
+
+## Security notes
+See [docs/SECURITY.md](docs/SECURITY.md) and [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md). The API currently exempts `/api/**` from CSRF checks in the Spring Security configuration. This is appropriate only while authentication is exclusively supplied explicitly in the Authorization bearer header and not automatically attached by the browser (for example, via cookies). Reassess this if the authentication mechanism changes. The in-memory login rate limiter is per application instance and is not a distributed production rate limiter.

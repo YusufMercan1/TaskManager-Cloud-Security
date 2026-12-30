@@ -26,3 +26,8 @@ Generate a fresh random JWT key locally and keep it out of Git and chat. Never r
 - Pin GitHub Actions to immutable commit SHAs and configure branch protection for a hardened supply chain.
 - Restrict or disable public API documentation in production if it is not required.
 - Pin container images by digest and scan images and dependencies as part of the release process.
+
+## Frontend integration notes
+- The React frontend sends the JWT explicitly in the `Authorization: Bearer` request header and stores it in browser `sessionStorage` for the current tab session.
+- `sessionStorage` is accessible to JavaScript running on the origin; it does not protect a token from successful XSS. Apply a suitable Content Security Policy, avoid unsafe HTML injection, keep dependencies updated, and reassess token handling before production.
+- Spring Security currently ignores CSRF checks for `/api/**`. This relies on the API using explicit bearer headers rather than browser-automatically-attached cookies. If cookie-based authentication is introduced, revisit CSRF protection before deployment.
