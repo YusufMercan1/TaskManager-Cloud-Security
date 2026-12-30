@@ -17,4 +17,12 @@ public class TaskRequest {
     private String description;
 
     private boolean completed;
+
+    @jakarta.validation.constraints.Pattern(regexp = "LOW|MEDIUM|HIGH|CRITICAL", message = "Invalid priority")
+    private String priority = "MEDIUM";
+
+    @Size(max = 40, message = "Category must be at most 40 characters")
+    private String category = "Personal";
+
+    private java.time.LocalDate dueDate;
 }

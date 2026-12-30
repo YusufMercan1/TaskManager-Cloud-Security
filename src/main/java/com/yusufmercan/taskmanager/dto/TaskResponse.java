@@ -10,4 +10,7 @@ public class TaskResponse {
     private String description;
     private String title;
     private boolean completed;
+    private String priority;
+    private String category;
+    private java.time.LocalDate dueDate;
 }

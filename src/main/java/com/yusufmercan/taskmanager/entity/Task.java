@@ -18,6 +18,14 @@ public class Task {
     private String description;
     private boolean completed;
 
+    @Column(length = 20)
+    private String priority = "MEDIUM";
+
+    @Column(length = 40)
+    private String category = "Personal";
+
+    private java.time.LocalDate dueDate;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;

@@ -30,6 +30,9 @@ public class TaskService {
         task.setTitle(request.getTitle());
         task.setDescription(request.getDescription());
         task.setCompleted(request.isCompleted());
+        task.setPriority(request.getPriority() == null ? "MEDIUM" : request.getPriority());
+        task.setCategory(request.getCategory() == null || request.getCategory().isBlank() ? "Personal" : request.getCategory());
+        task.setDueDate(request.getDueDate());
         task.setUser(user);
         return mapToResponse(taskRepository.save(task));
     }
@@ -55,6 +58,9 @@ public class TaskService {
         task.setTitle(request.getTitle());
         task.setDescription(request.getDescription());
         task.setCompleted(request.isCompleted());
+        task.setPriority(request.getPriority() == null ? "MEDIUM" : request.getPriority());
+        task.setCategory(request.getCategory() == null || request.getCategory().isBlank() ? "Personal" : request.getCategory());
+        task.setDueDate(request.getDueDate());
         return mapToResponse(taskRepository.save(task));
     }
 
@@ -91,6 +97,9 @@ public class TaskService {
         response.setTitle(task.getTitle());
         response.setDescription(task.getDescription());
         response.setCompleted(task.isCompleted());
+        response.setPriority(task.getPriority() == null ? "MEDIUM" : task.getPriority());
+        response.setCategory(task.getCategory() == null ? "Personal" : task.getCategory());
+        response.setDueDate(task.getDueDate());
         return response;
     }
 }

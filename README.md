@@ -76,3 +76,11 @@ TaskManager-Cloud-Security/
 
 ## Security notes
 See [docs/SECURITY.md](docs/SECURITY.md) and [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md). The API currently exempts `/api/**` from CSRF checks in the Spring Security configuration. This is appropriate only while authentication is exclusively supplied explicitly in the Authorization bearer header and not automatically attached by the browser (for example, via cookies). Reassess this if the authentication mechanism changes. The in-memory login rate limiter is per application instance and is not a distributed production rate limiter.
+
+## Productivity workspace
+
+The React workspace includes an overview dashboard, task list with search/filter/sorting, a drag-and-drop Kanban board, a due-date calendar, a 25-minute focus timer, task/category analytics, a keyboard command palette (`Ctrl+K` / `Cmd+K`), light/dark appearance, and an account Security Center.
+
+Tasks support four priority levels (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`), a category, and an optional due date. These fields are stored by the Spring Boot API and returned with each task. Existing task rows are compatible: missing priority/category values are displayed with safe defaults.
+
+The Security Center deliberately reports only capabilities implemented by this application. It does not claim to provide MFA, login history, or a live security audit.
